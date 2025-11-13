@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CompilerConfiguration">
+    <annotationProcessing>
+      <profile name="Maven default annotation processors profile" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <module name="demo" />
+        <module name="auth" />
+        <module name="microserviceDevice" />
+      </profile>
+    </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="deviceMicroService" target="17" />
+      <module name="deviceMicroserviciu" target="17" />
+    </bytecodeTargetLevel>
+  </component>
+  <component name="JavacSettings">
+    <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="auth" options="-parameters" />
+      <module name="demo" options="-parameters" />
+      <module name="deviceMicroService" options="-parameters" />
+      <module name="deviceMicroserviciu" options="-parameters" />
+      <module name="deviceMicroserviciu.main" options="-parameters" />
+      <module name="deviceMicroserviciu.test" options="-parameters" />
+      <module name="microserviceDevice" options="-parameters" />
+    </option>
+  </component>
+</project>

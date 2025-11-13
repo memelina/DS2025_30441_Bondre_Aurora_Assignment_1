@@ -1,0 +1,180 @@
+version: '3.9'
+
+services:
+  # =========================
+  # Databases
+  # =========================
+  user-db:
+    image: postgres:15
+    container_name: user-db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: malina
+      POSTGRES_DB: User
+    ports:
+      - "1233:5432"
+    volumes:
+      - user-db-data:/var/lib/postgresql/data
+      - ./db-init/user.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - proxy-network
+
+  device-db:
+    image: postgres:15
+    container_name: device-db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: malina
+      POSTGRES_DB: Device
+    ports:
+      - "7513:5432"
+    volumes:
+      - device-db-data:/var/lib/postgresql/data
+      - ./db-init/device.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - proxy-network
+
+  auth-db:
+    image: postgres:15
+    container_name: auth-db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: malina
+      POSTGRES_DB: Auth
+    ports:
+      - "7514:5432"
+    volumes:
+      - auth-db-data:/var/lib/postgresql/data
+      - ./db-init/auth.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - proxy-network
+
+  # =========================
+  # Microservices
+  # =========================
+  demo:
+    build:
+      context: ./demo
+      dockerfile: Dockerfile
+    container_name: demo
+    restart: always
+    environment:
+      - DB_IP=user-db
+      - DB_PORT=5432
+      - DB_DBNAME=User
+      - DB_USER=postgres
+      - DB_PASSWORD=malina
+    networks:
+      - proxy-network
+    labels:
+      - "traefik.enable=true"
+
+  auth:
+    build:
+      context: ./auth
+      dockerfile: Dockerfile
+    container_name: auth
+    restart: always
+    environment:
+      - DB_IP=auth-db
+      - DB_PORT=5432
+      - DB_DBNAME=Auth
+      - DB_USER=postgres
+      - DB_PASSWORD=malina
+    networks:
+      - proxy-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.auth-swagger.rule=Host(`localhost`) && PathPrefix(`/auth-api`)"
+      - "traefik.http.routers.auth-swagger.entrypoints=web"
+
+
+  microservicedevice:
+    build:
+      context: ./microserviceDevice
+      dockerfile: Dockerfile
+    container_name: microservicedevice
+    restart: always
+    environment:
+      - DB_IP=device-db
+      - DB_PORT=5432
+      - DB_DBNAME=Device
+      - DB_USER=postgres
+      - DB_PASSWORD=malina
+    networks:
+      - proxy-network
+    labels:
+      - "traefik.enable=true"
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    networks:
+      - proxy-network
+    depends_on:
+      - auth
+      - microservicedevice
+      - demo
+    volumes:
+      - ./frontend:/app
+    labels:
+      - "traefik.enable=true"
+
+  # =========================
+  # Kafka & Zookeeper
+  # =========================
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - proxy-network
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    ports:
+      - "9092:9092"
+    networks:
+      - proxy-network
+    depends_on:
+      - zookeeper
+
+  # =========================
+  # Traefik
+  # =========================
+  traefik:
+    image: traefik:v3.0
+    container_name: traefik
+    restart: always
+    ports:
+      - "80:80"
+      - "8080:8080"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "./traefik/traefik.yml:/etc/traefik/traefik.yml:ro"
+      - "./traefik/dynamic:/etc/traefik/dynamic:ro"
+      - "./logs:/var/log/traefik"
+    networks:
+      - proxy-network
+
+volumes:
+  user-db-data:
+  device-db-data:
+  auth-db-data:
+
+networks:
+  proxy-network:
+    driver: bridge

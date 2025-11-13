@@ -12,17 +12,9 @@ import java.util.UUID;
 public interface PersonRepository extends JpaRepository<Person, UUID> {
 
     /**
-     * Example: JPA generate query by existing field
+     * JPA generează query automat după câmpul 'name'
      */
-    List<Person> findByName(String name);
-
-    /**
-     * Example: Custom query
-     */
-    @Query(value = "SELECT p " +
-            "FROM Person p " +
-            "WHERE p.name = :name " +
-            "AND p.age >= 60  ")
-    Optional<Person> findSeniorsByName(@Param("name") String name);
+    Optional<Person> findById(UUID id);
+    Optional<Person> findByUserId(UUID userId);
 
 }

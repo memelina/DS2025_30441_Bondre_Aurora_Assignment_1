@@ -1,0 +1,112 @@
+http:
+  middlewares:
+    cors-headers:
+      headers:
+        accessControlAllowOriginList:
+          - "http://localhost"
+        accessControlAllowMethods:
+          - "GET"
+          - "POST"
+          - "PUT"
+          - "DELETE"
+          - "OPTIONS"
+          - "PATCH"
+        accessControlAllowHeaders:
+          - "Content-Type"
+          - "Authorization"
+          - "X-Auth-Token"
+          - "Accept"
+          - "Origin"
+        accessControlExposeHeaders:
+          - "Authorization"
+          - "X-Auth-Token"
+        accessControlAllowCredentials: true
+        accessControlMaxAge: 3600
+        addVaryHeader: true
+
+    strip-people-prefix:
+      stripPrefix:
+        prefixes:
+          - "/api"
+
+    strip-devices-prefix:
+      stripPrefix:
+        prefixes:
+          - "/api"
+
+    strip-auth-prefix:
+      stripPrefix:
+        prefixes:
+          - "/api"
+
+    jwt-auth:
+      forwardAuth:
+        address: "http://auth:8080/auth/me"
+        trustForwardHeader: true
+        authResponseHeaders:
+          - "X-User-Id"
+          - "X-User-Role"
+
+  services:
+    people-service:
+      loadBalancer:
+        servers:
+          - url: "http://demo:8080"
+    devices-service:
+      loadBalancer:
+        servers:
+          - url: "http://microservicedevice:8080"
+    auth-service:
+      loadBalancer:
+        servers:
+          - url: "http://auth:8080"
+    frontend:
+      loadBalancer:
+        servers:
+          - url: "http://frontend:80"
+
+  routers:
+    people-api:
+      rule: "Host(`localhost`) && PathPrefix(`/api/people`)"
+      entryPoints:
+        - web
+      service: people-service
+      middlewares:
+        - "cors-headers@file"
+        - "jwt-auth@file"
+        - "strip-people-prefix@file"
+
+    devices-api:
+      rule: "Host(`localhost`) && PathPrefix(`/api/devices`)"
+      entryPoints:
+        - web
+      service: devices-service
+      middlewares:
+        - "cors-headers@file"
+        - "jwt-auth@file"
+        - "strip-devices-prefix@file"
+
+    auth-api:
+      rule: "Host(`localhost`) && PathPrefix(`/api/auth`)"
+      entryPoints:
+        - web
+      service: auth-service
+      middlewares:
+        - "cors-headers@file"
+        - "strip-auth-prefix@file"
+
+    frontend-router:
+      rule: "Host(`localhost`)"
+      entryPoints:
+        - web
+      service: frontend
+      middlewares:
+        - "cors-headers@file"
+    auth-swagger:
+      rule: "Host(`localhost`) && PathPrefix(`/auth-api`)"
+      entryPoints:
+        - web
+      service: auth-service
+      middlewares:
+        - "cors-headers@file"
+
